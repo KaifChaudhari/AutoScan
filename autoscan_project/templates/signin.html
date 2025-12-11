@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>AutoScan • Sign In</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+
+<body class="app">
+
+  {% with messages = get_flashed_messages() %}
+  {% if messages %}
+  <ul style="color:red;">
+    {% for message in messages %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endwith %}
+
+  <main class="auth-view">
+    <section class="card auth-card">
+      <header class="card__header">
+        <h2>Welcome back</h2>
+        <p class="text-sm" style="color:var(--color-text-secondary)">
+          Log in to continue monitoring your assets.
+        </p>
+      </header>
+      <div class="card__body">
+        <form id="signin-form" method="POST" action="{{ url_for('signin') }}" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="si-email">Email address</label>
+            <input class="form-control" id="si-email" name="username" type="email" placeholder="you@example.com"
+              autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="si-pass">Password</label>
+            <input class="form-control" id="si-pass" name="password" type="password" placeholder="Your password"
+              autocomplete="current-password" required minlength="8" />
+          </div>
+          <button type="submit" class="btn btn--primary btn--full-width">Sign in</button>
+        </form>
+      </div>
+      <footer class="card__footer">
+        <span>New to AutoScan?</span>
+        <a href="{{ url_for('signup') }}" class="btn btn--outline btn--sm">Create account</a>
+      </footer>
+    </section>
+  </main>
+
+</body>
+
+</html>

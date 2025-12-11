@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>AutoScan Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+<div class="app">
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar__header">
+    <div class="logo">
+        <svg class="logo-svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <span class="logo-text">AutoScan</span>
+    </div>
+    <div class="user-info">
+        <div class="user-initial" title="{{ username }}">
+            {{ initial }}
+        </div>
+        <span class="user-name">{{ username }}</span>
+    </div>
+</div>
+
+
+ 
+        <ul class="nav">
+            <li><a href="#" class="nav__link nav__link--active" data-view="dashboard">Dashboard</a></li>
+            <li><a href="#" class="nav__link" data-view="reports">Reports</a></li>
+            <li><a href="#" class="nav__link" data-view="settings">Settings</a></li>
+             <li><a href="{{ url_for('logout') }}" class="nav__link" data-view="logout" style="color:var(--color-danger);">Logout</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main content -->
+    <main class="main">
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="view view--active">
+            <h2>Dashboard</h2>
+            <!-- Overview Cards -->
+<div class="overview-cards">
+    <div class="overview-card overview-card--primary card">
+        <div class="card__body">
+            <div class="overview-card__icon overview-card__icon--primary">
+                <!-- icon svg -->
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+            </div>
+            <div class="overview-card__content">
+                <h3>Total Scans</h3>
+                <p class="overview-card__value" id="total-scans">0</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="overview-card overview-card--warning card">
+        <div class="card__body">
+            <div class="overview-card__icon overview-card__icon--warning">
+                <!-- icon svg -->
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </div>
+            <div class="overview-card__content">
+                <h3>Active Vulnerabilities</h3>
+                <p class="overview-card__value" id="active-vulns">0</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="overview-card overview-card--success card">
+        <div class="card__body">
+            <div class="overview-card__icon overview-card__icon--success">
+                <!-- icon svg -->
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <div class="overview-card__content">
+                <h3>Resolved Issues</h3>
+                <p class="overview-card__value" id="resolved-issues">0</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+            <form id="scan-form" style="margin-bottom: 24px;">
+                <label for="scan-url" class="form-label">Scan URL</label>
+                <input type="url" class="form-control" id="scan-url" placeholder="https://example.com" required>
+                <button type="submit" class="btn btn--primary" style="margin-top:12px;">Start Scan</button>
+            </form>
+            <div id="scan-status" style="margin-bottom:24px; min-height: 20px; color: var(--color-primary); font-weight: 600;"></div>
+            <h3>Recent Scans</h3>
+            <table class="data-table" style="width:100%;">
+                <thead>
+                    <tr>
+                        <th>Scan ID</th>
+                        <th>Target URL</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="scan-history-tbody">
+                     <tr><td colspan="4" style="text-align:center; color:var(--color-text-secondary);">Loading scans...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- Reports View -->
+        <div id="reports-view" class="view">
+            <h2>Scan Report</h2>
+<div id="report-detail" class="report-detail hidden">
+    <h4>Report for Scan ID: <span id="report-scan-id"></span></h4>
+    <p id="report-status-progress" style="margin-bottom: 12px; color: var(--color-text-secondary);"></p>
+    
+    <!-- NEW Structured Report Area -->
+    <div id="report-summary" class="card card--info" style="margin-bottom: 20px; padding: 16px;">
+        <p style="font-weight: 600;">Summary: <span id="summary-text"></span></p>
+    </div>
+    
+    <div id="alerts-container">
+        <!-- Alert Table -->
+        <table id="alerts-table" class="data-table" style="width:100%;">
+            <thead>
+                <tr>
+                    <th style="width: 10%;">Risk</th>
+                    <th style="width: 30%;">Alert Name</th>
+                    <th style="width: 40%;">URLs / Instances</th>
+                    <th style="width: 20%;">Solution</th>
+                </tr>
+            </thead>
+            <tbody id="alerts-tbody">
+                <tr><td colspan="4" style="text-align:center;">Processing report data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <!-- END NEW Structured Report Area -->
+    
+    <button id="close-report" class="btn btn--outline" style="margin-top:8px;">Close</button>
+</div>
+<div id="report-placeholder" style="margin-top:32px;color:var(--color-text-secondary); text-align:center;">
+    Select 'View Report' on a scan in Dashboard to see details here.
+</div>
+
+        </div>
+        <!-- Settings View -->
+        <div id="settings-view" class="view">
+            <h2>Settings</h2>
+            <form id="settings-form">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label class="form-label">Theme</label>
+                    <select class="form-control" id="theme-setting">
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="auto">Auto</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--primary">Save Settings</button>
+            </form>
+             <div id="settings-status" style="margin-top:16px; min-height: 20px; color: var(--color-success); font-weight: 600;"></div>
+        </div>
+    </main>
+</div>
+<script>
+// --- URL Constants ---
+const START_SCAN_URL = '{{ url_for("scan") }}';
+const SCAN_HISTORY_URL = '{{ url_for("scan_history") }}';
+const OVERVIEW_STATS_URL = '{{ url_for("overview_stats") }}';
+const POLL_STATUS_URL = '{{ url_for("poll_scan_status") }}'; // NEW
+const LOGOUT_URL = '{{ url_for("logout") }}';
+
+// Generates the base path: /scan_report/
+const REPORT_BASE_URL = '{{ url_for("scan_report", scan_id=0) }}'.slice(0, -1);
+
+// Global map to store current status to avoid excessive re-renders during polling
+let currentScanStatuses = {};
+
+
+function switchView(viewName) {
+    document.querySelectorAll('.nav__link').forEach(nav => nav.classList.remove('nav__link--active'));
+    
+    // Find the correct link based on data-view attribute
+    const targetLink = document.querySelector(`[data-view="${viewName}"]`);
+    if (targetLink) {
+        targetLink.classList.add('nav__link--active');
+    }
+    
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('view--active'));
+    const targetView = document.getElementById(`${viewName}-view`);
+    if (targetView) {
+        targetView.classList.add('view--active');
+    }
+}
+
+// View switching logic
+document.querySelectorAll('.nav__link').forEach(link => {
+    link.addEventListener('click', e => {
+        const viewName = e.currentTarget.getAttribute('data-view');
+        if (viewName === 'logout') {
+            // Allow the logout link to follow its href
+            return;
+        }
+        e.preventDefault();
+        switchView(viewName);
+    });
+});
+
+// Scan submission
+document.getElementById('scan-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    const url = document.getElementById('scan-url').value.trim();
+    const scanStatusEl = document.getElementById('scan-status');
+
+    if (!url) {
+        scanStatusEl.innerText = 'Please enter a valid URL.';
+        scanStatusEl.style.color = 'var(--color-danger)';
+        return;
+    }
+    
+    // Disable button and show status
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Starting...";
+
+    scanStatusEl.innerText = `Requesting scan start for ${url}...`;
+    scanStatusEl.style.color = 'var(--color-primary)';
+    
+    try {
+        const res = await fetch(START_SCAN_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url})
+        });
+        const data = await res.json();
+        
+        if(res.ok){
+            scanStatusEl.innerText = `Scan successfully requested! ZAP ID: ${data.scan_id || 'N/A'}. Updating history...`;
+            scanStatusEl.style.color = 'var(--color-success)';
+            loadScanHistory(); // Load history immediately after starting
+            document.getElementById('scan-url').value = ''; // Clear input
+        } else {
+            scanStatusEl.innerText = `Scan Error: ${data.error || 'Unknown server error.'}`;
+            scanStatusEl.style.color = 'var(--color-danger)';
+        }
+    } catch (error) {
+         console.error('Network error during scan start:', error);
+         scanStatusEl.innerText = 'Network Error: Could not reach the server.';
+         scanStatusEl.style.color = 'var(--color-danger)';
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Start Scan";
+    }
+});
+
+// Load scan history
+async function loadScanHistory(){
+    const tbody = document.getElementById('scan-history-tbody');
+    let hasRunningScans = false;
+    
+    try {
+        const res = await fetch(SCAN_HISTORY_URL);
+        if(!res.ok) {
+             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--color-danger);">Failed to load scan history.</td></tr>';
+             return;
+        }
+        
+        const data = await res.json();
+        const scans = data.scans || data || []; 
+        
+        // Update global status map
+        currentScanStatuses = scans.reduce((map, scan) => {
+            map[scan.id] = scan.status;
+            return map;
+        }, {});
+        
+        tbody.innerHTML = '';
+        if (scans.length === 0) {
+             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--color-text-secondary);">No scans found yet.</td></tr>';
+             return;
+        }
+
+        // Sort by id descending to show most recent first
+        scans.sort((a, b) => b.id - a.id);
+
+        scans.forEach(scan => {
+            const tr = document.createElement('tr');
+            
+            let statusText = scan.status.toUpperCase();
+            let statusColor = 'var(--color-text-secondary)'; // Default color
+            let reportButton;
+            
+            if (scan.status === 'completed') {
+                statusColor = 'var(--color-success)';
+                reportButton = `<button class="btn btn--outline btn-sm" onclick="showReport(${scan.id}, '${scan.scan_id}')">View Report</button>`;
+            } else if (scan.status === 'running' || scan.status === 'pending') {
+                statusColor = 'var(--color-primary)';
+                statusText = 'RUNNING...';
+                reportButton = `<button class="btn btn--outline btn-sm" disabled title="Report generating...">In Progress</button>`;
+                hasRunningScans = true;
+            } else if (scan.status === 'error' || scan.status === 'failed') {
+                statusColor = 'var(--color-danger)';
+                reportButton = `<button class="btn btn--outline btn-sm" onclick="showReport(${scan.id}, '${scan.scan_id}')" style="cursor: pointer;" title="View Error Details">Error</button>`;
+            } else {
+                reportButton = `<button class="btn btn--outline btn-sm" disabled>Wait</button>`;
+            }
+            
+            tr.innerHTML = `
+                <td>${scan.scan_id || '-'}</td>
+                <td>${scan.url}</td>
+                <td style="color:${statusColor}; font-weight:600;">${statusText}</td>
+                <td>${reportButton}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        // If any scan is running, the main polling loop should continue running
+        if (hasRunningScans) {
+             // Polling will handle updates
+        }
+
+    } catch (e) {
+        console.error('Error loading scan history:', e);
+         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--color-danger);">An error occurred loading history.</td></tr>';
+    }
+}
+window.loadScanHistory = loadScanHistory;
+
+
+// NEW: Function to poll the ZAP status for all running scans
+async function pollScanStatus() {
+    // Only poll if we know there are scans that could potentially be running
+    if (Object.values(currentScanStatuses).some(status => status === 'running')) {
+        try {
+            const res = await fetch(POLL_STATUS_URL);
+            if(res.ok){
+                const data = await res.json();
+                // If any scans were updated, we need to refresh the history table
+                if (data.updated_scans && data.updated_scans.length > 0) {
+                    loadScanHistory();
+                    loadOverviewStats();
+                }
+            }
+        } catch(e) {
+            console.error('Error polling scan status:', e);
+        }
+    }
+}
+
+function getRiskClass(riskName) {
+    if (riskName.toLowerCase().includes('high')) return 'var(--color-danger)';
+    if (riskName.toLowerCase().includes('medium')) return 'var(--color-warning)';
+    if (riskName.toLowerCase().includes('low')) return 'var(--color-primary)';
+    if (riskName.toLowerCase().includes('info')) return 'var(--color-info)';
+    return 'var(--color-text-secondary)';
+}
+
+function renderReportTable(reportData) {
+    const alertsTbody = document.getElementById('alerts-tbody');
+    const summaryTextEl = document.getElementById('summary-text');
+    alertsTbody.innerHTML = '';
+    
+    // Assuming reportData.alerts is the array of findings from ZAP's core/view/alerts
+    const alerts = reportData.alerts || [];
+
+    if (alerts.length === 0) {
+        alertsTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--color-success);">No major security alerts found.</td></tr>';
+        summaryTextEl.textContent = "Scan completed. No major issues detected by ZAP Active Scan.";
+        return;
+    }
+    
+    let highCount = 0;
+    let mediumCount = 0;
+    let lowCount = 0;
+
+    alerts.forEach(alert => {
+        const tr = document.createElement('tr');
+        const riskColor = getRiskClass(alert.riskdesc || 'Informational');
+        const riskName = alert.riskdesc || 'N/A';
+        
+        // Count risks
+        if (riskName.toLowerCase().includes('high')) highCount++;
+        else if (riskName.toLowerCase().includes('medium')) mediumCount++;
+        else if (riskName.toLowerCase().includes('low')) lowCount++;
+        
+        // Format instances (URLs where the alert was found)
+        let instancesHtml = '';
+        if (alert.instances && alert.instances.length > 0) {
+            instancesHtml = alert.instances.slice(0, 3).map(instance => 
+                `<div><small>${instance.uri || 'N/A'}</small></div>`
+            ).join('');
+            if (alert.instances.length > 3) {
+                instancesHtml += `<div class="text-xs" style="margin-top:4px;">...and ${alert.instances.length - 3} more instances.</div>`;
+            }
+        } else {
+            instancesHtml = 'N/A';
+        }
+        
+        tr.innerHTML = `
+            <td style="color: ${riskColor}; font-weight: 700;">${riskName.toUpperCase()}</td>
+            <td>
+                <div style="font-weight: 600;">${alert.alert || 'N/A'}</div>
+                <div class="text-xs" style="color: var(--color-text-secondary); margin-top: 4px;">Detail: ${alert.description ? alert.description.substring(0, 100) + '...' : 'N/A'}</div>
+            </td>
+            <td>${instancesHtml}</td>
+            <td>${alert.solution || 'Consult ZAP documentation.'}</td>
+        `;
+        alertsTbody.appendChild(tr);
+    });
+    
+    summaryTextEl.textContent = `Found ${alerts.length} total alerts: ${highCount} High, ${mediumCount} Medium, ${lowCount} Low.`;
+}
+
+
+// Show Report Detail
+window.showReport = async function(scanId, scanCode){
+    switchView('reports');
+
+    const reportDetailEl = document.getElementById('report-detail');
+    const reportPlaceholderEl = document.getElementById('report-placeholder');
+    const alertsTbody = document.getElementById('alerts-tbody');
+    const summaryTextEl = document.getElementById('summary-text');
+    const reportStatusProgressEl = document.getElementById('report-status-progress');
+    
+    reportPlaceholderEl.style.display = "none";
+    reportDetailEl.classList.remove('hidden');
+
+    alertsTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Fetching report...</td></tr>';
+    summaryTextEl.textContent = 'Loading...';
+    reportStatusProgressEl.textContent = `Scan ID: ${scanCode}`;
+    document.getElementById('report-scan-id').innerText = scanCode;
+    
+    // Use the corrected base URL constant and append the ID
+    const url = `${REPORT_BASE_URL}${scanId}`;
+    
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if(res.ok){
+            reportStatusProgressEl.textContent = `Scan ID: ${scanCode} | Status: ${data.status.toUpperCase()}`;
+            
+            if (data.status === 'completed' && data.result) {
+                try {
+                    const parsedJson = JSON.parse(data.result);
+                    renderReportTable(parsedJson);
+                } catch (e) {
+                    console.error('Failed to parse ZAP JSON report:', e);
+                    alertsTbody.innerHTML = `<tr><td colspan="4" style="color:var(--color-danger); text-align:center;">Error: Failed to parse report data. Raw content available in console.</td></tr>`;
+                    summaryTextEl.textContent = 'Parsing failed.';
+                }
+            } else if (data.status === 'error' || data.error) {
+                 // Handle the case where the scan failed and the "View Report" button was clicked
+                 alertsTbody.innerHTML = `<tr><td colspan="4" style="color:var(--color-danger); text-align:left;">
+                    <div style="font-weight: 600; margin-bottom: 8px;">Scan Failure Details:</div>
+                    <pre style="white-space: pre-wrap; word-break: break-all; cursor: default;">${data.error || data.result || 'Unknown scan error.'}</pre>
+                 </td></tr>`;
+                 summaryTextEl.textContent = 'Scan encountered a fatal error.';
+            } else {
+                 alertsTbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Report not available. Status: ${data.status.toUpperCase()}</td></tr>`;
+                 summaryTextEl.textContent = 'Report is incomplete.';
+            }
+
+
+        } else {
+            // Error handling for incomplete status from server
+            const errorContent = data.error || 'Unknown error fetching report.';
+            alertsTbody.innerHTML = `<tr><td colspan="4" style="color:var(--color-danger); text-align:center;">Report unavailable: ${errorContent}</td></tr>`;
+            reportStatusProgressEl.textContent = `Scan ID: ${scanCode} | Status: Error`;
+            summaryTextEl.textContent = 'Error fetching report.';
+        }
+    } catch (e) {
+        console.error('Error fetching report:', e);
+        alertsTbody.innerHTML = `<tr><td colspan="4" style="color:var(--color-danger); text-align:center;">Network Error: Could not load the report.</td></tr>`;
+        reportStatusProgressEl.textContent = `Scan ID: ${scanCode} | Status: Network Error`;
+        summaryTextEl.textContent = 'Network error.';
+    }
+};
+
+document.getElementById('close-report').addEventListener('click', () => {
+    document.getElementById('report-detail').classList.add('hidden');
+    document.getElementById('report-placeholder').style.display = "block";
+    loadScanHistory(); // Refresh history table
+});
+
+// Load Overview Stats
+async function loadOverviewStats(){
+    try {
+        const res = await fetch(OVERVIEW_STATS_URL);
+        if(res.ok){
+            const data = await res.json();
+            document.getElementById('total-scans').textContent = data.total_scans || 0;
+            document.getElementById('active-vulns').textContent = data.active_vulnerabilities || 0;
+            document.getElementById('resolved-issues').textContent = data.resolved_issues || 0;
+        }
+    } catch(e){
+        console.error('Error loading overview stats', e);
+    }
+}
+
+// --- Theme Management functions ---
+
+// Function to apply the theme
+function applyTheme(theme) {
+  if (theme === 'light' || theme === 'dark') {
+    document.documentElement.setAttribute('data-color-scheme', theme);
+  } else {
+    document.documentElement.removeAttribute('data-color-scheme'); // auto mode
+  }
+  localStorage.setItem('theme', theme); // save preference
+}
+
+// Load saved theme on page load and setup polling (Combined window.onload)
+window.onload = () => {
+    // 1. Initial Data Load
+    loadOverviewStats();
+    loadScanHistory();
+
+    // 2. Setup Polling (Keep the dashboard fresh)
+    setInterval(() => {
+        loadOverviewStats();
+        
+        // --- KEY CHANGE: Poll ZAP status and refresh history if needed ---
+        pollScanStatus(); 
+        
+        // Always load history to reflect any changes if the dashboard is active
+        const dashboardView = document.getElementById('dashboard-view');
+        if (dashboardView && dashboardView.classList.contains('view--active')) {
+            loadScanHistory();
+        }
+    }, 10000); // Poll every 10 seconds
+
+    // 3. Theme Initialization
+    const savedTheme = localStorage.getItem('theme') || 'auto';
+    const select = document.getElementById('theme-setting');
+    if (select) {
+        select.value = savedTheme;
+        applyTheme(savedTheme);
+    }
+};
+
+// Listen for theme changes in the select dropdown
+document.getElementById('theme-setting')?.addEventListener('change', (e) => {
+  applyTheme(e.target.value);
+});
+
+// Handle settings form submit (prevent alert)
+document.getElementById('settings-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const theme = document.getElementById('theme-setting').value;
+  applyTheme(theme);
+  // Using a custom status message instead of alert()
+  const settingsStatusEl = document.getElementById('settings-status');
+  settingsStatusEl.innerText = 'Settings saved successfully!';
+  settingsStatusEl.style.color = 'var(--color-success)';
+  setTimeout(() => settingsStatusEl.innerText = '', 3000);
+});
+</script>
+</body>
+</html>
